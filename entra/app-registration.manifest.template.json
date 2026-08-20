@@ -1,0 +1,52 @@
+{
+  "displayName": "teams-foundry-fabric-obo",
+  "signInAudience": "AzureADMyOrg",
+  "api": {
+    "requestedAccessTokenVersion": 2,
+    "oauth2PermissionScopes": [
+      {
+        "adminConsentDescription": "Allow the Teams bot to act on behalf of the signed-in user.",
+        "adminConsentDisplayName": "Access the Teams Fabric assistant",
+        "id": "<GENERATE-A-SCOPE-GUID>",
+        "isEnabled": true,
+        "type": "User",
+        "userConsentDescription": "Allow the Teams bot to act on your behalf.",
+        "userConsentDisplayName": "Access the Teams Fabric assistant",
+        "value": "access_as_user"
+      }
+    ],
+    "preAuthorizedApplications": [
+      {
+        "appId": "1fec8e78-bce4-4aaf-ab1b-5451cc387264",
+        "delegatedPermissionIds": [
+          "<SCOPE-GUID>"
+        ]
+      },
+      {
+        "appId": "5e3ce6c0-2b1f-4285-8d4b-75ee78787346",
+        "delegatedPermissionIds": [
+          "<SCOPE-GUID>"
+        ]
+      }
+    ]
+  },
+  "identifierUris": [
+    "api://botid-<BOT-APP-CLIENT-ID>"
+  ],
+  "requiredResourceAccess": [
+    {
+      "resourceAppId": "022907d3-0f1b-48f7-badc-1ba6abab6d66",
+      "resourceAccess": [
+        {
+          "id": "c39ef2d1-04ce-46dc-8b5f-e9a5c60f0fc9",
+          "type": "Scope"
+        }
+      ]
+    }
+  ],
+  "web": {
+    "redirectUris": [
+      "https://token.botframework.com/.auth/web/redirect"
+    ]
+  }
+}

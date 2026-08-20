@@ -1,0 +1,39 @@
+name: build
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+          cache: true
+          cache-dependency-path: "**/*.csproj"
+
+      - name: Restore
+        run: dotnet restore TeamsFoundryFabricOBO.sln
+
+      - name: Build
+        run: dotnet build TeamsFoundryFabricOBO.sln --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test TeamsFoundryFabricOBO.sln --configuration Release --no-build --logger trx
+
+      - name: Audit NuGet packages
+        run: dotnet list TeamsFoundryFabricOBO.sln package --vulnerable --include-transitive
+
+      - name: Compile Bicep
+        uses: azure/cli@v2
+        with:
+          inlineScript: az bicep build --file infra/main.bicep --stdout > /dev/null

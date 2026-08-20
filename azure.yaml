@@ -1,0 +1,59 @@
+name: teams-foundry-fabric-obo
+metadata:
+  template: teams-foundry-fabric-obo@1.0.0
+
+infra:
+  provider: bicep
+  path: infra
+  module: main
+
+services:
+  agent:
+    project: ./src/TeamsFoundryFabricOBO.Agent
+    language: dotnet
+    host: appservice
+    resourceName: ${SERVICE_AGENT_NAME}
+
+hooks:
+  preprovision:
+    windows:
+      shell: pwsh
+      run: |
+        az account show --output none
+        if (-not $env:AZURE_PRINCIPAL_ID) {
+          $principalId = az ad signed-in-user show --query id -o tsv
+          azd env set AZURE_PRINCIPAL_ID $principalId
+        }
+    posix:
+      shell: sh
+      run: |
+        set -eu
+        az account show --output none
+        if [ -z "${AZURE_PRINCIPAL_ID:-}" ]; then
+          azd env set AZURE_PRINCIPAL_ID "$(az ad signed-in-user show --query id -o tsv)"
+        fi
+  postprovision:
+    windows:
+      shell: pwsh
+      run: |
+        $env:FOUNDRY_PROJECT_ENDPOINT = $env:AZURE_AI_PROJECT_ENDPOINT
+        $env:FOUNDRY_MODEL_DEPLOYMENT = $env:AZURE_AI_MODEL_DEPLOYMENT_NAME
+        $output = dotnet run --project tools/TeamsFoundryFabricOBO.AgentProvisioner
+        $output | Write-Host
+        $versionLine = $output | Where-Object { $_ -like 'FOUNDRY_AGENT_VERSION=*' } | Select-Object -Last 1
+        if (-not $versionLine) { throw 'Agent provisioner did not return FOUNDRY_AGENT_VERSION.' }
+        $version = $versionLine.Substring('FOUNDRY_AGENT_VERSION='.Length)
+        azd env set FOUNDRY_AGENT_VERSION $version
+        az webapp config appsettings set --resource-group $env:AZURE_RESOURCE_GROUP --name $env:SERVICE_AGENT_NAME --settings "Foundry__AgentVersion=$version" --output none
+    posix:
+      shell: sh
+      run: |
+        set -eu
+        export FOUNDRY_PROJECT_ENDPOINT="$AZURE_AI_PROJECT_ENDPOINT"
+        export FOUNDRY_MODEL_DEPLOYMENT="$AZURE_AI_MODEL_DEPLOYMENT_NAME"
+        output="$(dotnet run --project tools/TeamsFoundryFabricOBO.AgentProvisioner)"
+        printf '%s\n' "$output"
+        version="$(printf '%s\n' "$output" | sed -n 's/^FOUNDRY_AGENT_VERSION=//p' | tail -n 1)"
+        test -n "$version"
+        azd env set FOUNDRY_AGENT_VERSION "$version"
+        az webapp config appsettings set --resource-group "$AZURE_RESOURCE_GROUP" --name "$SERVICE_AGENT_NAME" --settings "Foundry__AgentVersion=$version" --output none
